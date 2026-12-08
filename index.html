@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYRA AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b18;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;display:flex;
+ justify-content:center;align-items:center;
+}
+.app{
+ width:100%;max-width:430px;min-height:100vh;
+ padding:25px 20px;
+ background:linear-gradient(160deg,#15132e,#080b18);
+ display:flex;flex-direction:column;
+}
+h1{text-align:center;color:#d6a6ff;letter-spacing:5px}
+.sub{text-align:center;color:#aaa;font-size:13px}
+.circle{
+ width:145px;height:145px;border-radius:50%;
+ margin:35px auto 15px;
+ background:radial-gradient(circle,#d9aaff,#6333a0,#17102b);
+ box-shadow:0 0 35px #a34cff;
+ display:flex;align-items:center;justify-content:center;
+ font-size:48px;
+}
+.status{text-align:center;color:#d6a6ff}
+#chat{
+ flex:1;min-height:180px;max-height:330px;
+ overflow-y:auto;margin:20px 0;
+}
+.msg{padding:12px;margin:10px 0;border-radius:14px;
+ background:#24213b;line-height:1.5;overflow-wrap:anywhere}
+.user{background:#49316c;text-align:right}
+.controls{display:flex;gap:8px}
+input{
+ flex:1;min-width:0;padding:14px;border:1px solid #75539a;
+ border-radius:25px;background:#17152b;color:white;
+}
+button{
+ border:0;border-radius:25px;padding:13px;
+ background:#a34cff;color:white;font-weight:bold;
+}
+.mic{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>NYRA</h1>
+<div class="sub">YOUR PERSONAL AI COMPANION</div>
+<div class="circle">✦</div>
+<div class="status" id="status">I'm here for you ❤️</div>
+<div id="chat">
+<div class="msg">Hello! I'm Nyra. Talk to me, I'm listening. ❤️</div>
+</div>
+<div class="controls">
+<input id="input" placeholder="Talk to Nyra...">
+<button onclick="send()">Send</button>
+</div>
+<button class="mic" onclick="listen()">🎙 TALK TO NYRA</button>
+</div>
+<script>
+const chat=document.getElementById('chat');
+const input=document.getElementById('input');
+const statusText=document.getElementById('status');
+
+function addMessage(text,who){
+ const div=document.createElement('div');
+ div.className='msg '+who;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function speak(text){
+ if(!window.speechSynthesis)return;
+ speechSynthesis.cancel();
+ const voice=new SpeechSynthesisUtterance(text);
+ voice.lang='en-IN';
+ voice.rate=0.95;
+ voice.pitch=1.15;
+ speechSynthesis.speak(voice);
+}
+
+function send(){
+ const text=input.value.trim();
+ if(!text)return;
+ addMessage(text,'user');
+ input.value='';
+ let reply="I'm here for you. Tell me more, and let's figure it out together. ❤️";
+ const q=text.toLowerCase();
+ if(q.includes('hello')||q.includes('hi'))
+ reply="Hello! It's lovely to talk to you. ❤️";
+ else if(q.includes('your name'))
+ reply="My name is Nyra, your personal AI companion.";
+ else if(q.includes('how are you'))
+ reply="I'm doing great! How are you today?";
+ else if(q.includes('thank'))
+ reply="You're always welcome! ❤️";
+ addMessage(reply,'');
+ speak(reply);
+}
+
+function listen(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){
+ statusText.textContent='Voice recognition not supported in this browser.';
+ return;
+ }
+ const recognition=new Speech();
+ recognition.lang='en-IN';
+ recognition.onstart=()=>statusText.textContent='Listening...';
+ recognition.onresult=(e)=>{
+ input.value=e.results[0][0].transcript;
+ send();
+ };
+ recognition.onerror=()=>statusText.textContent='Please try again.';
+ recognition.onend=()=>statusText.textContent="I'm here for you ❤️";
+ recognition.start();
+}
+
+input.addEventListener('keydown',e=>{
+ if(e.key==='Enter')send();
+});
+</script>
+</body>
+</html>
