@@ -1,14 +1,159 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nyra AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #10051f, #291044, #090414);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  height: 90vh;
+  max-height: 750px;
+  background: rgba(30, 12, 48, 0.95);
+  border: 1px solid #7543a0;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 0 35px #6b27a455;
+}
+
+header {
+  text-align: center;
+  padding: 20px;
+  background: #351653;
+}
+
+header h1 {
+  margin: 0;
+  color: #e5baff;
+  font-size: 30px;
+}
+
+header p {
+  margin: 7px 0 0;
+  color: #d7c2e8;
+}
+
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg {
+  padding: 12px 15px;
+  border-radius: 16px;
+  max-width: 85%;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  align-self: flex-end;
+  background: #7540a3;
+}
+
+.bot {
+  align-self: flex-start;
+  background: #49265e;
+}
+
+.controls {
+  padding: 15px;
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid #7543a0;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #8755a9;
+  border-radius: 25px;
+  outline: none;
+  background: #160c23;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  border: none;
+  border-radius: 25px;
+  padding: 12px 16px;
+  background: #a45bd0;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+#status {
+  text-align: center;
+  color: #c9a8df;
+  font-size: 12px;
+  padding: 0 10px 12px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <header>
+    <h1>Nyra AI ❤️</h1>
+    <p>Your personal AI companion</p>
+  </header>
+
+  <div id="chat">
+    <div class="msg bot">Hello! I'm Nyra ❤️
+How can I help you today?</div>
+  </div>
+
+  <div class="controls">
+    <input id="input" type="text" placeholder="Message Nyra..." autocomplete="off">
+    <button id="voiceBtn" onclick="listen()">🎤</button>
+    <button id="sendBtn" onclick="send()">Send</button>
+  </div>
+
+  <div id="status">I'm here for you ❤️</div>
+</div>
+
 <script>
 const chat = document.getElementById('chat');
 const input = document.getElementById('input');
 const statusText = document.getElementById('status');
+const sendBtn = document.getElementById('sendBtn');
 
 let history = [];
 
 function addMessage(text, who) {
   const div = document.createElement('div');
-  div.className = 'msg ' + who;
+  div.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
   div.textContent = text;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
@@ -16,41 +161,31 @@ function addMessage(text, who) {
 
 function speak(text) {
   if (!window.speechSynthesis) return;
-
   speechSynthesis.cancel();
-
   const voice = new SpeechSynthesisUtterance(text);
   voice.lang = 'hi-IN';
   voice.rate = 0.95;
   voice.pitch = 1.1;
-
   speechSynthesis.speak(voice);
 }
 
 async function send() {
   const text = input.value.trim();
-
-  if (!text) return;
+  if (!text || sendBtn.disabled) return;
 
   addMessage(text, 'user');
   input.value = '';
-
-  history.push({
-    role: 'user',
-    content: text
-  });
-
+  history.push({ role: 'user', content: text });
   statusText.textContent = 'Nyra is thinking...';
+  sendBtn.disabled = true;
 
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message: text,
-        history: history.slice(0, -1)
+        history: history.slice(0, -1).slice(-10)
       })
     });
 
@@ -61,26 +196,18 @@ async function send() {
     }
 
     const reply = data.reply || 'Please try again.';
-
-    addMessage(reply, '');
-    history.push({
-      role: 'assistant',
-      content: reply
-    });
-
+    addMessage(reply, 'bot');
+    history.push({ role: 'assistant', content: reply });
     speak(reply);
-
     statusText.textContent = "I'm here for you ❤️";
 
   } catch (error) {
-    console.error(error);
-
-    addMessage(
-      'Sorry, AI connection failed. Please try again.',
-      ''
-    );
-
+    addMessage('Sorry, AI connection failed. Please try again.', 'bot');
     statusText.textContent = 'Connection error';
+    console.error(error);
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
   }
 }
 
@@ -89,38 +216,26 @@ function listen() {
     window.webkitSpeechRecognition;
 
   if (!Speech) {
-    statusText.textContent =
-      'Voice recognition not supported.';
+    statusText.textContent = 'Voice recognition not supported in this browser.';
     return;
   }
 
   const recognition = new Speech();
-
   recognition.lang = 'hi-IN';
-
-  recognition.onstart = () => {
-    statusText.textContent = 'Listening...';
-  };
-
+  recognition.onstart = () => statusText.textContent = 'Listening...';
   recognition.onresult = (e) => {
     input.value = e.results[0][0].transcript;
     send();
   };
-
-  recognition.onerror = () => {
-    statusText.textContent = 'Please try again.';
-  };
-
-  recognition.onend = () => {
-    statusText.textContent = "I'm here for you ❤️";
-  };
+  recognition.onerror = () => statusText.textContent = 'Please try again.';
+  recognition.onend = () => statusText.textContent = "I'm here for you ❤️";
 
   recognition.start();
 }
 
 input.addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    send();
-  }
+  if (e.key === 'Enter') send();
 });
 </script>
+</body>
+</html>
